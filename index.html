@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PixelForge AI — Image Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;600&family=Syne:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07050f;--surface:#0e0a1a;--panel:#130f22;--border:#1e1835;--border2:#2a2248;
+  --purple:#9b5cf6;--pink:#ec4899;--cyan:#22d3ee;--green:#10b981;--red:#ef4444;
+  --gold:#f59e0b;--text:#e2d9f3;--muted:#4a3f6b;
+  --grad:linear-gradient(135deg,#9b5cf6,#ec4899);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(155,92,246,0.08) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(236,72,153,0.06) 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+/* HEADER */
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:16px 40px;border-bottom:1px solid var(--border);background:rgba(7,5,15,0.9);backdrop-filter:blur(20px);}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-icon{width:44px;height:44px;background:var(--grad);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 30px rgba(155,92,246,0.4);}
+.logo-name{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;letter-spacing:2px;background:var(--grad);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:2px;}
+.header-tabs{display:flex;gap:8px;}
+.tab-btn{padding:8px 18px;border:1px solid var(--border2);border-radius:8px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;background:transparent;transition:all 0.2s;}
+.tab-btn:hover{border-color:var(--purple);color:var(--purple);}
+.tab-btn.active{border-color:var(--purple);color:var(--purple);background:rgba(155,92,246,0.1);}
+
+/* LAYOUT */
+.shell{position:relative;z-index:5;display:grid;grid-template-columns:340px 1fr;min-height:calc(100vh - 77px);}
+
+/* LEFT PANEL */
+.left{border-right:1px solid var(--border);background:var(--surface);padding:28px 24px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* PROMPT */
+.prompt-wrap{border:1px solid var(--border2);border-radius:12px;overflow:hidden;transition:border-color 0.3s,box-shadow 0.3s;}
+.prompt-wrap:focus-within{border-color:var(--purple);box-shadow:0 0 0 2px rgba(155,92,246,0.15);}
+.prompt-top{padding:10px 14px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+textarea{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;line-height:1.8;padding:14px;resize:none;}
+textarea::placeholder{color:var(--muted);}
+.neg-input{width:100%;background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2);border-radius:10px;outline:none;color:#fca5a5;font-family:'Syne',sans-serif;font-size:13px;padding:10px 14px;transition:border-color 0.2s;}
+.neg-input:focus{border-color:rgba(239,68,68,0.5);}
+.neg-input::placeholder{color:rgba(239,68,68,0.4);}
+
+/* STYLES GRID */
+.styles-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.style-btn{padding:9px 10px;border:1px solid var(--border2);border-radius:8px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.5px;cursor:pointer;background:transparent;transition:all 0.2s;text-align:center;}
+.style-btn:hover{border-color:var(--purple);color:var(--purple);background:rgba(155,92,246,0.06);}
+.style-btn.active{border-color:var(--purple);color:var(--purple);background:rgba(155,92,246,0.12);box-shadow:0 0 12px rgba(155,92,246,0.15);}
+
+/* MODEL SELECT */
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.model-btn{padding:10px;border:1px solid var(--border2);border-radius:8px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;background:transparent;transition:all 0.2s;text-align:center;}
+.model-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+.model-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,0.08);}
+.model-badge{font-size:8px;padding:2px 6px;border-radius:4px;margin-top:3px;display:inline-block;}
+.badge-free{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.badge-fast{background:rgba(245,158,11,0.15);color:var(--gold);border:1px solid rgba(245,158,11,0.3);}
+.badge-hq{background:rgba(155,92,246,0.15);color:var(--purple);border:1px solid rgba(155,92,246,0.3);}
+
+/* SETTINGS */
+.setting-row{display:flex;flex-direction:column;gap:6px;}
+.setting-label{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;}
+.setting-val{color:var(--text);font-weight:600;}
+input[type=range]{width:100%;height:4px;background:var(--border2);border-radius:2px;outline:none;appearance:none;-webkit-appearance:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--purple);cursor:pointer;box-shadow:0 0 8px rgba(155,92,246,0.5);}
+
+/* SIZE PRESETS */
+.size-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.size-btn{padding:8px 6px;border:1px solid var(--border2);border-radius:7px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:9px;cursor:pointer;background:transparent;transition:all 0.2s;text-align:center;}
+.size-btn:hover{border-color:var(--pink);color:var(--pink);}
+.size-btn.active{border-color:var(--pink);color:var(--pink);background:rgba(236,72,153,0.08);}
+
+/* GENERATE BTN */
+.gen-btn{width:100%;padding:16px;background:var(--grad);border:none;border-radius:12px;color:white;font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.25s;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 24px rgba(155,92,246,0.3);}
+.gen-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(155,92,246,0.45);}
+.gen-btn:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* RIGHT PANEL */
+.right{padding:32px;overflow-y:auto;}
+
+/* PAGE: GENERATE */
+.output-area{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:500px;}
+.idle-gen{display:flex;flex-direction:column;align-items:center;gap:16px;opacity:0.4;}
+.idle-icon{font-size:72px;animation:float 4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.idle-text{font-family:'Orbitron',monospace;font-size:13px;letter-spacing:3px;color:var(--muted);}
+
+/* LOADING */
+.gen-loading{display:none;flex-direction:column;align-items:center;gap:24px;}
+.gen-loading.show{display:flex;}
+.spinner{width:80px;height:80px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--purple);border-right-color:var(--pink);animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-txt{font-family:'Orbitron',monospace;font-size:12px;letter-spacing:3px;color:var(--purple);animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.loading-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* RESULT */
+.result-wrap{display:none;flex-direction:column;gap:20px;width:100%;animation:fadeUp 0.5s ease;}
+.result-wrap.show{display:flex;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.result-img{width:100%;max-width:800px;border-radius:16px;border:1px solid var(--border2);box-shadow:0 8px 48px rgba(155,92,246,0.2);display:block;margin:0 auto;}
+.result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.action-btn{display:flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border2);border-radius:8px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;background:transparent;transition:all 0.2s;}
+.action-btn:hover{border-color:var(--purple);color:var(--purple);background:rgba(155,92,246,0.08);}
+.result-meta{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+.meta-pill{padding:5px 14px;background:rgba(155,92,246,0.08);border:1px solid rgba(155,92,246,0.2);border-radius:20px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--purple);letter-spacing:1px;}
+
+/* PAGE: HISTORY */
+#histPage{display:none;}
+.hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.hist-card{background:var(--panel);border:1px solid var(--border2);border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.2s;}
+.hist-card:hover{border-color:var(--purple);transform:translateY(-3px);box-shadow:0 8px 24px rgba(155,92,246,0.15);}
+.hist-img{width:100%;aspect-ratio:1;object-fit:cover;}
+.hist-info{padding:12px;}
+.hist-prompt{font-size:12px;color:var(--text);line-height:1.5;display:-webkit-box;line-clamp:2;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px;}
+.hist-meta{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
+.modal.show{display:flex;}
+.modal-inner{background:var(--panel);border:1px solid var(--border2);border-radius:16px;padding:24px;max-width:700px;width:100%;display:flex;flex-direction:column;gap:16px;}
+.modal-img{width:100%;border-radius:10px;}
+.modal-close{align-self:flex-end;padding:8px 16px;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;background:transparent;}
+
+/* ERROR */
+.error-bar{display:none;align-items:center;gap:10px;padding:12px 18px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:13px;color:#fca5a5;margin-bottom:8px;}
+.error-bar.show{display:flex;}
+
+/* PROMPT SUGGESTIONS */
+.suggestions{display:flex;flex-wrap:wrap;gap:6px;}
+.sug{padding:5px 10px;border:1px solid var(--border2);border-radius:16px;color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.15s;}
+.sug:hover{border-color:var(--pink);color:var(--pink);background:rgba(236,72,153,0.06);}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.right{padding:20px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎨</div>
+    <div><div class="logo-name">PixelForge AI</div><div class="logo-sub">Advanced Image Generation</div></div>
+  </div>
+  <div class="header-tabs">
+    <button class="tab-btn active" onclick="showPage('gen')">✦ Generate</button>
+    <button class="tab-btn" onclick="showPage('hist')">🕐 History</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- LEFT PANEL -->
+  <aside class="left">
+
+    <!-- PROMPT -->
+    <div>
+      <div class="sec-label">✦ Prompt</div>
+      <div class="prompt-wrap">
+        <div class="prompt-top">💬 Describe your image</div>
+        <textarea id="promptInput" rows="4" placeholder="A majestic dragon flying over a neon-lit city at night, ultra detailed..."></textarea>
+      </div>
+    </div>
+
+    <!-- NEGATIVE PROMPT -->
+    <div>
+      <div class="sec-label">✕ Negative Prompt</div>
+      <input type="text" class="neg-input" id="negPrompt" placeholder="blurry, low quality, watermark..."/>
+    </div>
+
+    <!-- SUGGESTIONS -->
+    <div>
+      <div class="sec-label">⚡ Quick Prompts</div>
+      <div class="suggestions">
+        <div class="sug" onclick="useSug(this)">Anime girl</div>
+        <div class="sug" onclick="useSug(this)">Cyberpunk city</div>
+        <div class="sug" onclick="useSug(this)">Fantasy castle</div>
+        <div class="sug" onclick="useSug(this)">Space nebula</div>
+        <div class="sug" onclick="useSug(this)">Portrait photo</div>
+        <div class="sug" onclick="useSug(this)">Abstract art</div>
+        <div class="sug" onclick="useSug(this)">Mountain landscape</div>
+        <div class="sug" onclick="useSug(this)">Underwater world</div>
+      </div>
+    </div>
+
+    <!-- STYLE -->
+    <div>
+      <div class="sec-label">🎨 Style</div>
+      <div class="styles-grid">
+        <button class="style-btn active" data-style="" onclick="setStyle(this)">None</button>
+        <button class="style-btn" data-style="photorealistic" onclick="setStyle(this)">📷 Photorealistic</button>
+        <button class="style-btn" data-style="anime" onclick="setStyle(this)">🌸 Anime</button>
+        <button class="style-btn" data-style="oil-painting" onclick="setStyle(this)">🖌️ Oil Painting</button>
+        <button class="style-btn" data-style="watercolor" onclick="setStyle(this)">💧 Watercolor</button>
+        <button class="style-btn" data-style="cyberpunk" onclick="setStyle(this)">🌆 Cyberpunk</button>
+        <button class="style-btn" data-style="fantasy" onclick="setStyle(this)">🧙 Fantasy</button>
+        <button class="style-btn" data-style="3d-render" onclick="setStyle(this)">🎮 3D Render</button>
+        <button class="style-btn" data-style="minimalist" onclick="setStyle(this)">◽ Minimalist</button>
+        <button class="style-btn" data-style="horror" onclick="setStyle(this)">👻 Horror</button>
+        <button class="style-btn" data-style="sketch" onclick="setStyle(this)">✏️ Sketch</button>
+      </div>
+    </div>
+
+    <!-- MODEL -->
+    <div>
+      <div class="sec-label">🤖 Model</div>
+      <div class="model-grid">
+        <button class="model-btn active" data-model="flux-schnell" onclick="setModel(this)">
+          FLUX Schnell<br><span class="model-badge badge-fast">⚡ FASTEST</span>
+        </button>
+        <button class="model-btn" data-model="flux-dev" onclick="setModel(this)">
+          FLUX Dev<br><span class="model-badge badge-hq">⭐ BEST</span>
+        </button>
+        <button class="model-btn" data-model="sdxl" onclick="setModel(this)">
+          SDXL<br><span class="model-badge badge-free">FREE</span>
+        </button>
+        <button class="model-btn" data-model="playground" onclick="setModel(this)">
+          Playground<br><span class="model-badge badge-hq">🎨 ART</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SIZE -->
+    <div>
+      <div class="sec-label">📐 Canvas Size</div>
+      <div class="size-grid">
+        <button class="size-btn active" data-w="1024" data-h="1024" onclick="setSize(this)">1:1<br>1024px</button>
+        <button class="size-btn" data-w="1280" data-h="720" onclick="setSize(this)">16:9<br>Wide</button>
+        <button class="size-btn" data-w="720" data-h="1280" onclick="setSize(this)">9:16<br>Portrait</button>
+        <button class="size-btn" data-w="1024" data-h="576" onclick="setSize(this)">Cinema<br>Wide</button>
+        <button class="size-btn" data-w="512" data-h="512" onclick="setSize(this)">Small<br>512px</button>
+        <button class="size-btn" data-w="1024" data-h="1280" onclick="setSize(this)">4:5<br>Post</button>
+      </div>
+    </div>
+
+    <!-- STEPS & GUIDANCE -->
+    <div>
+      <div class="sec-label">⚙️ Settings</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="setting-row">
+          <div class="setting-label">Steps <span class="setting-val" id="stepsVal">4</span></div>
+          <input type="range" id="stepsRange" min="1" max="50" value="4" oninput="document.getElementById('stepsVal').textContent=this.value"/>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">Guidance <span class="setting-val" id="guidanceVal">3.5</span></div>
+          <input type="range" id="guidanceRange" min="1" max="15" step="0.5" value="3.5" oninput="document.getElementById('guidanceVal').textContent=this.value"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-bar" id="errorBar"><span>⚠</span><span id="errorText">Error</span></div>
+
+    <!-- GENERATE -->
+    <button class="gen-btn" id="genBtn" onclick="generate()">
+      <span>✦</span> GENERATE IMAGE
+    </button>
+
+  </aside>
+
+  <!-- RIGHT PANEL -->
+  <main class="right">
+
+    <!-- GENERATE PAGE -->
+    <div id="genPage">
+      <div class="output-area" id="outputArea">
+        <div class="idle-gen" id="idleState">
+          <div class="idle-icon">🎨</div>
+          <div class="idle-text">Ready to Create</div>
+        </div>
+        <div class="gen-loading" id="genLoading">
+          <div class="spinner"></div>
+          <div class="loading-txt" id="loadingTxt">GENERATING...</div>
+          <div class="loading-sub" id="loadingSub">This may take 10-30 seconds</div>
+        </div>
+        <div class="result-wrap" id="resultWrap">
+          <img id="resultImg" class="result-img" src="" alt="Generated Image"/>
+          <div class="result-meta" id="resultMeta"></div>
+          <div class="result-actions">
+            <button class="action-btn" onclick="downloadImg()">⬇ Download</button>
+            <button class="action-btn" onclick="generateVariation()">🔄 Variation</button>
+            <button class="action-btn" onclick="copyPrompt()">📋 Copy Prompt</button>
+            <button class="action-btn" onclick="clearResult()">✕ Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div id="histPage" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div style="font-family:'Orbitron',monospace;font-size:13px;letter-spacing:2px;color:var(--purple);">🕐 GENERATION HISTORY</div>
+        <button class="action-btn" onclick="clearHistory()">🗑️ Clear All</button>
+      </div>
+      <div class="hist-grid" id="histGrid">
+        <div style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;padding:40px;text-align:center;grid-column:1/-1;">No history yet. Generate some images!</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-inner">
+    <img class="modal-img" id="modalImg" src="" alt=""/>
+    <div style="font-size:13px;color:var(--text);line-height:1.7;" id="modalPrompt"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="modalMeta"></div>
+    <div style="display:flex;gap:10px;">
+      <button class="action-btn" id="modalDl" onclick="downloadModal()">⬇ Download</button>
+      <button class="modal-close" onclick="closeModal()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let currentModel  = 'flux-schnell';
+let currentStyle  = '';
+let currentWidth  = 1024;
+let currentHeight = 1024;
+let lastPrompt    = '';
+let lastImgB64    = '';
+let lastImgId     = null;
+let modalB64      = '';
+
+// ── PAGE SWITCH ──
+function showPage(p) {
+  document.getElementById('genPage').style.display  = p==='gen'  ? 'block' : 'none';
+  document.getElementById('histPage').style.display = p==='hist' ? 'block' : 'none';
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&p==='gen')||(i===1&&p==='hist')));
+  if (p==='hist') loadHistory();
+}
+
+// ── SETTERS ──
+function setStyle(btn) {
+  document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentStyle = btn.dataset.style;
+}
+function setModel(btn) {
+  document.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentModel = btn.dataset.model;
+  // Adjust steps for model
+  const stepsMap = {'flux-schnell':4,'flux-dev':28,'sdxl':30,'playground':30};
+  const guidMap  = {'flux-schnell':3.5,'flux-dev':3.5,'sdxl':7.5,'playground':7.5};
+  document.getElementById('stepsRange').value   = stepsMap[currentModel] || 4;
+  document.getElementById('stepsVal').textContent= stepsMap[currentModel] || 4;
+  document.getElementById('guidanceRange').value = guidMap[currentModel] || 3.5;
+  document.getElementById('guidanceVal').textContent = guidMap[currentModel] || 3.5;
+}
+function setSize(btn) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentWidth  = parseInt(btn.dataset.w);
+  currentHeight = parseInt(btn.dataset.h);
+}
+function useSug(el) {
+  document.getElementById('promptInput').value = el.textContent;
+}
+
+// ── GENERATE ──
+async function generate() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) { showError('Please enter a prompt!'); return; }
+
+  lastPrompt = prompt;
+  document.getElementById('errorBar').classList.remove('show');
+  setGenerating(true);
+
+  try {
+    const res = await fetch('/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        prompt,
+        negative_prompt: document.getElementById('negPrompt').value,
+        model:    currentModel,
+        style:    currentStyle,
+        width:    currentWidth,
+        height:   currentHeight,
+        steps:    parseInt(document.getElementById('stepsRange').value),
+        guidance: parseFloat(document.getElementById('guidanceRange').value),
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) { showError(data.error); return; }
+
+    lastImgB64 = data.image;
+    lastImgId  = data.id;
+    showResult(data);
+  } catch(e) {
+    showError('Cannot connect to backend. Make sure app.py is running.');
+  } finally {
+    setGenerating(false);
+  }
+}
+
+function generateVariation() {
+  if (!lastPrompt) return;
+  generate();
+}
+
+function setGenerating(state) {
+  document.getElementById('genBtn').disabled = state;
+  document.getElementById('genBtn').innerHTML = state ? '<span>⏳</span> GENERATING...' : '<span>✦</span> GENERATE IMAGE';
+  document.getElementById('idleState').style.display   = 'none';
+  document.getElementById('genLoading').classList.toggle('show', state);
+  document.getElementById('resultWrap').classList.toggle('show', !state && !!lastImgB64);
+  if (state) {
+    const msgs = ['Warming up AI...','Painting pixels...','Adding magic...','Almost there...'];
+    let i=0;
+    window._loadInt = setInterval(()=>{
+      document.getElementById('loadingTxt').textContent = msgs[i%msgs.length].toUpperCase();
+      i++;
+    }, 2500);
+  } else {
+    clearInterval(window._loadInt);
+  }
+}
+
+function showResult(data) {
+  const img = document.getElementById('resultImg');
+  img.src   = `data:image/jpeg;base64,${data.image}`;
+  document.getElementById('resultMeta').innerHTML = `
+    <span class="meta-pill">⚡ ${data.gen_time}s</span>
+    <span class="meta-pill">🤖 ${data.model}</span>
+    <span class="meta-pill">📐 ${currentWidth}×${currentHeight}</span>
+    ${currentStyle ? `<span class="meta-pill">🎨 ${currentStyle}</span>` : ''}
+  `;
+  document.getElementById('resultWrap').classList.add('show');
+}
+
+function clearResult() {
+  lastImgB64 = '';
+  document.getElementById('resultWrap').classList.remove('show');
+  document.getElementById('idleState').style.display = 'flex';
+}
+
+// ── DOWNLOAD ──
+function downloadImg() {
+  if (!lastImgB64) return;
+  const a = document.createElement('a');
+  a.href     = `data:image/jpeg;base64,${lastImgB64}`;
+  a.download = `pixelforge_${Date.now()}.jpg`;
+  a.click();
+}
+
+function downloadModal() {
+  if (!modalB64) return;
+  const a = document.createElement('a');
+  a.href     = `data:image/jpeg;base64,${modalB64}`;
+  a.download = `pixelforge_${Date.now()}.jpg`;
+  a.click();
+}
+
+function copyPrompt() {
+  if (!lastPrompt) return;
+  navigator.clipboard.writeText(lastPrompt);
+}
+
+// ── HISTORY ──
+async function loadHistory() {
+  try {
+    const res  = await fetch('/history');
+    const data = await res.json();
+    const grid = document.getElementById('histGrid');
+    if (!data.length) {
+      grid.innerHTML = '<div style="color:var(--muted);font-family:JetBrains Mono,monospace;font-size:12px;padding:40px;text-align:center;grid-column:1/-1;">No history yet!</div>';
+      return;
+    }
+    grid.innerHTML = data.map(item => `
+      <div class="hist-card" onclick="openModal(${item.id})">
+        <div style="width:100%;aspect-ratio:1;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:32px;">🎨</div>
+        <div class="hist-info">
+          <div class="hist-prompt">${item.prompt}</div>
+          <div class="hist-meta">
+            <span>${item.model}</span>
+            <span>${item.timestamp.split(' ')[1]}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // Load thumbnails
+    data.forEach(item => loadThumb(item.id));
+  } catch(e) {}
+}
+
+async function loadThumb(id) {
+  try {
+    const res  = await fetch(`/history/${id}`);
+    const data = await res.json();
+    if (!data.image) return;
+    const cards = document.querySelectorAll('.hist-card');
+    cards.forEach((card, i) => {
+      if (card.getAttribute('onclick') === `openModal(${id})`) {
+        card.querySelector('div').innerHTML = `<img src="data:image/jpeg;base64,${data.image}" class="hist-img"/>`;
+      }
+    });
+  } catch(e) {}
+}
+
+async function openModal(id) {
+  try {
+    const res  = await fetch(`/history/${id}`);
+    const data = await res.json();
+    if (!data.image) return;
+    modalB64 = data.image;
+    document.getElementById('modalImg').src    = `data:image/jpeg;base64,${data.image}`;
+    document.getElementById('modalPrompt').textContent = data.prompt;
+    document.getElementById('modalMeta').innerHTML = `
+      <span class="meta-pill">🤖 ${data.model}</span>
+      <span class="meta-pill">📐 ${data.width}×${data.height}</span>
+      <span class="meta-pill">⚡ ${data.gen_time}s</span>
+      ${data.style ? `<span class="meta-pill">🎨 ${data.style}</span>` : ''}
+    `;
+    document.getElementById('modal').classList.add('show');
+  } catch(e) {}
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  modalB64 = '';
+}
+
+async function clearHistory() {
+  if (!confirm('Clear all history?')) return;
+  await fetch('/clear_history', {method:'POST'});
+  loadHistory();
+}
+
+// ── ERROR ──
+function showError(msg) {
+  document.getElementById('errorText').textContent = msg;
+  document.getElementById('errorBar').classList.add('show');
+  setTimeout(() => document.getElementById('errorBar').classList.remove('show'), 6000);
+}
+
+// Close modal on background click
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+</script>
+</body>
+</html>
